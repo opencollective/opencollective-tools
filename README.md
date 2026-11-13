@@ -71,3 +71,6 @@ Exports all published updates of a collective to Markdown files (with front matt
 Use the production API (`API_URL=https://api.opencollective.com`).
 
 `node export-updates/export-updates-to-markdown.js --slug opensource --out ../osc-updates`
+
+Add `--format ghost` to write a `ghost-import.json` instead, for Ghost's Settings > Labs > Import. It uses the original
+update HTML, keeps images as remote URLs, and stores authors as internal `#byline-<name>` tags.

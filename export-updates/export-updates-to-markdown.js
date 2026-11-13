@@ -1,5 +1,6 @@
 require('../env');
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
@@ -80,6 +81,66 @@ const toFrontMatter = (update, slug) => {
   ].join('\n');
 };
 
+const objectId = () => crypto.randomBytes(12).toString('hex');
+
+const slugify = (value) =>
+  String(value)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+/**
+ * Build a Ghost JSON import (Settings > Labs > Import) from the original update HTML.
+ * Authors are kept as hidden internal tags (`#byline-<name>`) so they can be bulk-reassigned in Ghost afterwards.
+ */
+/* eslint-disable camelcase -- Ghost's import schema uses snake_case */
+const toGhostImport = (updates, slug) => {
+  const tags = new Map();
+  const postsTags = [];
+  const getTag = (name, visibility) => {
+    if (!tags.has(name)) {
+      tags.set(name, { id: objectId(), name, slug: slugify(name), visibility });
+    }
+    return tags.get(name);
+  };
+
+  const posts = updates.map((update) => {
+    const id = objectId();
+    const publishedAt = update.publishedAt || update.createdAt;
+    const tagNames = (update.tags || []).map((name) => getTag(name, 'public'));
+    if (update.fromAccount?.name) {
+      tagNames.push(getTag(`#byline-${update.fromAccount.name}`, 'internal'));
+    }
+    tagNames.forEach((tag, sortOrder) => postsTags.push({ post_id: id, tag_id: tag.id, sort_order: sortOrder }));
+
+    return {
+      id,
+      title: update.title,
+      slug: update.slug,
+      html: update.html || '',
+      type: 'post',
+      status: 'published',
+      visibility: 'public',
+      custom_excerpt: update.summary || null,
+      canonical_url: `https://opencollective.com/${slug}/updates/${update.slug}`,
+      created_at: update.createdAt,
+      updated_at: update.createdAt,
+      published_at: publishedAt,
+    };
+  });
+
+  return {
+    db: [
+      {
+        meta: { exported_on: Date.now(), version: '5.0.0' },
+        data: { posts, tags: [...tags.values()], posts_tags: postsTags },
+      },
+    ],
+  };
+};
+
+/* eslint-enable camelcase */
+
 const main = async (options) => {
   if (process.env.API_URL.includes('staging')) {
     console.warn(
@@ -93,6 +154,13 @@ const main = async (options) => {
 
   const { updates, totalCount } = await fetchAllUpdates(slug);
   console.log(`Fetched ${updates.length}/${totalCount} published updates from ${slug}`);
+
+  if (options.format === 'ghost') {
+    const file = path.join(outDir, 'ghost-import.json');
+    fs.writeFileSync(file, JSON.stringify(toGhostImport(updates, slug), null, 2));
+    console.log(`Wrote Ghost import for ${updates.length} updates to ${file}`);
+    return;
+  }
 
   const turndown = buildTurndown();
   const index = [];
@@ -115,8 +183,9 @@ const main = async (options) => {
 
 const program = new Command();
 program
-  .description('Export all published updates of a collective to Markdown files')
+  .description('Export all published updates of a collective to Markdown files or a Ghost JSON import')
   .option('--slug <slug>', 'Account slug', 'opensource')
+  .option('--format <format>', 'Output format: "markdown" or "ghost" (Ghost JSON import file)', 'markdown')
   .option('--out <dir>', 'Output directory', path.join(__dirname, '..', '..', 'osc-updates'))
   .action((options) => {
     main(options).catch((e) => {
