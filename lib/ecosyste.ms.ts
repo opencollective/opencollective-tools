@@ -8,9 +8,23 @@ export const ECOSYSTEMS_API_URL = 'https://packages.ecosyste.ms/api/v1';
 export const ECOSYSTEMS_REPOS_API_URL = 'https://repos.ecosyste.ms/api/v1';
 export const ECOSYSTEMS_COMMITS_API_URL = 'https://commits.ecosyste.ms/api/v1';
 export const ECOSYSTEMS_ISSUES_API_URL = 'https://issues.ecosyste.ms/api/v1';
-export const ECOSYSTEMS_MAILTO = 'leo@oficonsortium.org';
 export const ECOSYSTEMS_BATCH_SIZE = 100;
 export const ECOSYSTEMS_LOOKUP_DELAY_MS = 100;
+
+/** Authenticates requests when `ECOSYSTEMS_API_KEY` is set, otherwise they are anonymous */
+function requestConfig(params?: Record<string, unknown>) {
+  const apiKey = process.env.ECOSYSTEMS_API_KEY;
+  return {
+    params,
+    headers: Object.assign(
+      {
+        'Content-Type': 'application/json',
+        'User-Agent': 'opencollective-tool',
+      },
+      apiKey && { Authorization: `Bearer ${apiKey}` },
+    ),
+  };
+}
 
 export type RepoMetadata = {
   full_name?: string;
@@ -173,9 +187,7 @@ export function findRepoMetadata(packages: EcosystemsPackage[]): RepoMetadata | 
 
 async function fetchLookup<T>(apiUrl: string, url: string): Promise<T | null> {
   try {
-    const response = await axios.get(`${apiUrl}/repositories/lookup`, {
-      params: { url, mailto: ECOSYSTEMS_MAILTO },
-    });
+    const response = await axios.get(`${apiUrl}/repositories/lookup`, requestConfig({ url }));
     return response.data;
   } catch (e) {
     if (e.response?.status === 404) {
@@ -210,9 +222,7 @@ export async function fetchFirstCommit(commitsUrl: string): Promise<EcosystemsCo
   }
 
   try {
-    const response = await axios.get(url.toString(), {
-      params: { order: 'asc', per_page: 1, mailto: ECOSYSTEMS_MAILTO },
-    });
+    const response = await axios.get(url.toString(), requestConfig({ order: 'asc', per_page: 1 }));
     // A pending repository replies 202 with a status object rather than a list of commits
     const commits = response.data;
     return Array.isArray(commits) && commits.length > 0 ? commits[0] : null;
@@ -229,7 +239,7 @@ export async function fetchOwnerLookup(hostName: string, owner: string): Promise
   try {
     const response = await axios.get(
       `${ECOSYSTEMS_REPOS_API_URL}/hosts/${encodeURIComponent(hostName)}/owners/${encodeURIComponent(owner)}`,
-      { params: { mailto: ECOSYSTEMS_MAILTO } },
+      requestConfig(),
     );
     return response.data;
   } catch (e) {
@@ -332,8 +342,9 @@ export async function fetchRepoInfo(
 
     try {
       const response = await axios.post(
-        `${ECOSYSTEMS_API_URL}/packages/bulk_lookup?mailto=${encodeURIComponent(ECOSYSTEMS_MAILTO)}`,
+        `${ECOSYSTEMS_API_URL}/packages/bulk_lookup`,
         { repository_urls: batchUrls },
+        requestConfig(),
       );
       const packages: EcosystemsPackage[] = response.data || [];
 
