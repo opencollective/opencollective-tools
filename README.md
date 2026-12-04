@@ -14,6 +14,9 @@ API_URL=https://api.opencollective.com
 SLACK_SIGNING_SECRET=XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 SLACK_BOT_TOKEN=XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 SLACK_USER_TOKEN=xxxxxxxxxxxxxxxxxxxxxxxxx
+
+# Optional, for scripts using ecosyste.ms (osc/application-filter.ts)
+ECOSYSTEMS_API_KEY=xxxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
 2. Run `npm install`
