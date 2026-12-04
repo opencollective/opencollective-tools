@@ -64,3 +64,22 @@ Check that the number of approved Expenses is the expected one and that there is
 5. Proceed Expense Payments with, enter your 2FA token when asked.
 
 `node 1kproject/pay-expenses.js --run`
+
+## Missing contributor information
+
+Emails individuals and organizations that are missing a legal name or an address, and that contributed to, or were paid by, a fiscal host above an amount during a year. Requires the `PERSONAL_TOKEN` of a host admin, with the `host` scope.
+
+Dry run:
+
+`node contributor-info/request-missing-info.js {HOST_SLUG} --limit 50 --min-contributed 250 --min-received 600`
+
+Add `--run` to send the emails.
+
+- `--limit`: maximum number of emails (each admin of an organization receives one)
+- `--min-contributed`, `--min-received`: amounts in the host currency. At least one is required, an account matching either is selected
+- `--year`: defaults to the current year (UTC)
+- `--fields`: `legal-name,address` (default: both)
+- `--type`: `individual,organization` (default: both)
+- `--message`: plain text added to the email
+
+Information already requested and still pending is not requested again.
