@@ -1,6 +1,6 @@
 import { styleText } from 'node:util';
 
-type Style = string | string[];
+type Style = Parameters<typeof styleText>[0];
 
 type LogMethod = 'log' | 'warn' | 'error' | 'debug';
 
