@@ -64,3 +64,19 @@ Check that the number of approved Expenses is the expected one and that there is
 5. Proceed Expense Payments with, enter your 2FA token when asked.
 
 `node 1kproject/pay-expenses.js --run`
+
+## Ecosystem Funds
+
+### Put the ready to pay expenses on hold
+
+Puts all the expenses of the "pay disbursements" queue (the ready to pay expenses of https://opencollective.com/ecosystem-funds and its child accounts) on hold, so they cannot be paid until they are released.
+
+`API_URL=https://api.opencollective.com node ecosystem-funds/hold-ready-to-pay.js --message "Payments paused"`
+
+The script lists the expenses (count, total, links) and asks for confirmation before changing anything. Nothing is changed in a non-interactive terminal, or if the answer is not `y`. The 2FA code is asked when needed (`--yubikey` to use a YubiKey).
+
+- `--account <slug>` to process another account (default `ecosystem-funds`)
+- `--message <text>` is attached to the hold of each expense
+- `--limit <n>` only offers the first n expenses, to try it on one first
+- `--release` releases the expenses that are on hold instead (all of them, including the ones put on hold by hand)
+- Expenses that are already on hold, or that you are not allowed to put on hold, are skipped (the latter are listed). The script can be run again safely.
