@@ -68,6 +68,16 @@ Check that the number of approved Expenses is the expected one and that there is
 
 `node 1kproject/pay-expenses.js --run`
 
+## Export updates to Markdown
+
+Exports all published updates of a collective to Markdown files (with front matter), e.g. for migrating to another CMS.
+Use the production API (`API_URL=https://api.opencollective.com`).
+
+`node export-updates/export-updates-to-markdown.js --slug opensource --out ../osc-updates`
+
+Add `--format ghost` to write a `ghost-import.json` instead, for Ghost's Settings > Labs > Import. It uses the original
+update HTML, keeps images as remote URLs, and stores authors as internal `#byline-<name>` tags.
+
 ## Missing contributor information
 
 Emails individuals and organizations that are missing a legal name or an address, and that contributed to, or were paid by, a fiscal host above an amount during a year. Requires the `PERSONAL_TOKEN` of a host admin, with the `host` scope.
