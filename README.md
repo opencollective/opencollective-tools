@@ -68,6 +68,37 @@ Check that the number of approved Expenses is the expected one and that there is
 
 `node 1kproject/pay-expenses.js --run`
 
+## Ecosystem Funds
+
+### Check ready to pay expenses against the GitHub Sponsors CSV
+
+Check of the "ready to pay" expenses of https://opencollective.com/ecosystem-funds (and its child accounts) against the CSV used to pay maintainers through GitHub Sponsors, which then offers to mark the matched expenses as paid. The CSV needs the columns `Maintainer username` and `Sponsorship amount in USD`.
+
+`API_URL=https://api.opencollective.com node ecosystem-funds/check-ready-to-pay.js payments.csv`
+
+Use `--account <slug>` to check another account, and `--output <file.csv>` to also write the results to a CSV (one line per CSV row or expense with its status, columns: status, username, csv_amount_usd, csv_line, oc_amount, oc_currency, expense_id, expense_url, paid_at, previous_expense_url). Expenses are matched to CSV rows on the GitHub username (taken from the GitHub link in the expense's payout method) and the amount (amounts are compared as whole dollars, rounded down), expenses are never summed, each one is paired with a CSV row of the same username and amount. The output lists:
+
+- Expenses ready to pay that are missing from the CSV
+- CSV rows that have no ready to pay expense
+- Amount mismatches
+- Expenses without a GitHub link in the payout method, and malformed CSV rows
+- Matches whose username and amount were already paid in the last 30 days (a possible double payment). They count as discrepancies and are never offered for payment
+- The matched CSV rows and expenses (CSV line, amounts and expense link), to validate them by hand
+- CSV rows without a ready to pay expense that match an expense already paid (same username and amount) in the last 30 days, with the paid date. This is a warning only and does not change the exit code. Use `--paid-since <date>` to change the start of the window (default: 30 days ago)
+
+The exit code is 1 if there is any discrepancy.
+
+#### Marking the matched expenses as paid
+
+After the report, if there are matched expenses, the script lists them with the total and asks whether to mark them as paid on Open Collective. Run it once the maintainers have been paid through GitHub Sponsors. Answering anything but `y` marks nothing as paid.
+
+- Only exact matches (the MATCHED section) are ever marked as paid, and not the ones whose username and amount were already paid since `--paid-since`, other expenses are never touched, whatever the rest of the report says.
+- The 2FA code is asked when needed (`--yubikey` to use a YubiKey).
+- The collective pays the 3% GitHub Sponsors fee, which is recorded as the payment processor fee of the expense (`feesPayer: COLLECTIVE`). Nothing is paid if a matched expense has a host currency other than USD.
+- `--limit <n>` only offers to mark the first n matched expenses as paid, to try it on one expense first.
+- Nothing is asked or paid when the script is not run in an interactive terminal.
+- Expenses that were marked as paid leave the ready to pay queue, so the script can safely be run again.
+
 ## Missing contributor information
 
 Emails individuals and organizations that are missing a legal name or an address, and that contributed to, or were paid by, a fiscal host above an amount during a year. Requires the `PERSONAL_TOKEN` of a host admin, with the `host` scope.
