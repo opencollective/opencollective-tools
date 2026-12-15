@@ -18,9 +18,10 @@
     "lint": "eslint \"*.js\"",
     "lint:fix": "npm run lint -- --fix",
     "lint:quiet": "npm run lint -- --quiet",
-    "prettier": "prettier \"*.@(js|json|md)\"",
+    "prettier": "prettier \"*.@(js|json|md)\" \"github-sponsors/csv-import-mapping.json\"",
     "prettier:check": "npm run prettier -- --check",
-    "prettier:write": "npm run prettier -- --write"
+    "prettier:write": "npm run prettier -- --write",
+    "validate:csv-import-mapping": "node github-sponsors/validate-csv-import-mapping.js"
   },
   "dependencies": {
     "@octokit/rest": "^22.0.1",
@@ -36,6 +37,7 @@
     "lodash": "^4.17.21",
     "p-ratelimit": "^1.0.1",
     "prompt": "^1.3.0",
+    "spdx-license-list": "^6.12.0",
     "turndown": "^7.2.4",
     "turndown-plugin-gfm": "^1.0.2"
   },
